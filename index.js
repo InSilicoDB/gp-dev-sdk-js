@@ -201,21 +201,29 @@ module.exports = function DeveloperAPI (baseURL, clientName, clientSecret) {
     async querySNPGenotypesFromFile (token, datasetId, snpNames) {
       const { data: fileUrls } = await api.getDatasetFilesUrl(datasetId, token)
       const snpSet = new Set(snpNames)
-      const genFileUrl = fileUrls.find(fu => api.getFilenameFromUrl(fu.id).endsWith('.gen.zip'))
+      const findFileUrl = extension => fileUrls.find(fu => api.getFilenameFromUrl(fu.id).endsWith(extension))
+
+      const genFileUrl = findFileUrl('.gen.zip')
       if (genFileUrl) {
         const filePath = await api.downloadFile(datasetId, genFileUrl.id)
         const fileFolder = await api.unzip(datasetId, filePath)
         return api.getGenotypesFromFiles(snpSet, fileFolder)
       }
 
-      const vcfFileUrl = fileUrls.find(fu => api.getFilenameFromUrl(fu.id).endsWith('.vcf.zip'))
-      if (vcfFileUrl) {
-        const filePath = await api.downloadFile(datasetId, vcfFileUrl.id)
+      const vcfZipFileUrl = findFileUrl('.vcf.zip')
+      if (vcfZipFileUrl) {
+        const filePath = await api.downloadFile(datasetId, vcfZipFileUrl.id)
         const fileFolder = await api.unzip(datasetId, filePath)
         return api.getGenotypesFromVCFFiles(snpSet, fileFolder)
       }
 
-      throw new Error(`No .gen.zip or .vcf.zip file found for dataset ${datasetId}`)
+      const vcfGzFileUrl = findFileUrl('.vcf.gz')
+      if (vcfGzFileUrl) {
+        const filePath = await api.downloadFile(datasetId, vcfGzFileUrl.id)
+        return api.getGenotypesFromVCFFiles(snpSet, path.dirname(filePath))
+      }
+
+      throw new Error(`No .gen.zip, .vcf.zip or .vcf.gz file found for dataset ${datasetId}`)
     },
 
     getDatasetFilesUrl (datasetId, accessToken) {
@@ -250,7 +258,7 @@ module.exports = function DeveloperAPI (baseURL, clientName, clientSecret) {
       const src = datasetFileUrl
       const filename = api.getFilenameFromUrl(src)
       const tmpdir = await api.getTempDir()
-      const output = `${tmpdir}/${datasetId}_${Date.now()}_${path.extname(filename)}`
+      const output = `${tmpdir}/${datasetId}_${Date.now()}_${filename}`
       const response = await fetch(src)
       if (!response.ok || !response.body) {
         throw new Error(`Failed to download file from ${src}: ${response.status}`)

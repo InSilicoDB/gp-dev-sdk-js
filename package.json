@@ -10,7 +10,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "unzipper": "^0.10.11"
+    "unzipper": "^0.12.5"
   },
   "repository": {
     "type": "git",

@@ -107,6 +107,30 @@ test('querySNPGenotypesFromFile falls back to a vcf.zip archive', async t => {
   assert.equal(fetchCalls.length, 2)
 })
 
+test('querySNPGenotypesFromFile falls back to a bare vcf.gz file', async t => {
+  const datasetId = 'dataset-vcf-gz'
+  const token = 'access-token'
+  const api = DeveloperAPI('https://api.example.test', 'client', 'secret')
+  const vcfGzBuffer = zlib.gzipSync(await fs.readFile(path.join(__dirname, 'fixtures-src', 'chr10.vcf')))
+  await mockArchiveFetch(t, api, {
+    datasetId,
+    token,
+    fileUrls: [
+      { id: 'https://files.example.test/sample.vcf.gz?token=abc' }
+    ],
+    downloads: {
+      'https://files.example.test/sample.vcf.gz?token=abc': vcfGzBuffer
+    }
+  })
+
+  const genotypes = await api.querySNPGenotypesFromFile(token, datasetId, ['rsVcf1', 'rsVcf2'])
+
+  assert.deepEqual(Object.fromEntries(genotypes), {
+    rsVcf1: 'AG',
+    rsVcf2: 'TT'
+  })
+})
+
 test('querySNPGenotypesFromFile throws when no supported archive is available', async t => {
   const datasetId = 'dataset-missing-archive'
   const token = 'access-token'
@@ -123,7 +147,7 @@ test('querySNPGenotypesFromFile throws when no supported archive is available', 
 
   await assert.rejects(
     api.querySNPGenotypesFromFile(token, datasetId, ['rs1']),
-    /No \.gen\.zip or \.vcf\.zip file found/
+    /No \.gen\.zip, \.vcf\.zip or \.vcf\.gz file found/
   )
 })
 
