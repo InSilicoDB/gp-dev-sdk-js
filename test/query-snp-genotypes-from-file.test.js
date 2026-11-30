@@ -83,7 +83,7 @@ test('querySNPGenotypesFromFile reads SNP genotypes from a gen.zip archive', asy
 })
 
 test('querySNPGenotypesFromFile falls back to a vcf.zip archive', async t => {
-  const datasetId = 'dataset-vcf'
+  const datasetId = '600'
   const token = 'access-token'
   const api = DeveloperAPI('https://api.example.test', 'client', 'secret')
   const archiveBuffer = await readFixture('sample.vcf.zip')
@@ -91,10 +91,10 @@ test('querySNPGenotypesFromFile falls back to a vcf.zip archive', async t => {
     datasetId,
     token,
     fileUrls: [
-      { id: 'https://files.example.test/sample.vcf.zip' }
+      { id: 'https://files.example.test/id_600.vcf.zip' }
     ],
     downloads: {
-      'https://files.example.test/sample.vcf.zip': archiveBuffer
+      'https://files.example.test/id_600.vcf.zip': archiveBuffer
     }
   })
 
@@ -105,6 +105,29 @@ test('querySNPGenotypesFromFile falls back to a vcf.zip archive', async t => {
     rsVcf2: 'TT'
   })
   assert.equal(fetchCalls.length, 2)
+})
+
+test('querySNPGenotypesFromFile reads the imputed id_<id>.vcf.zip, not a raw <id>.vcf.zip', async t => {
+  const datasetId = '600'
+  const token = 'access-token'
+  const api = DeveloperAPI('https://api.example.test', 'client', 'secret')
+  const archiveBuffer = await readFixture('sample.vcf.zip')
+  await mockArchiveFetch(t, api, {
+    datasetId,
+    token,
+    fileUrls: [
+      { id: 'https://files.example.test/600.vcf.zip' },
+      { id: 'https://files.example.test/id_600.vcf.zip' }
+    ],
+    downloads: {
+      'https://files.example.test/600.vcf.zip': new Response(null, { status: 500 }),
+      'https://files.example.test/id_600.vcf.zip': archiveBuffer
+    }
+  })
+
+  const genotypes = await api.querySNPGenotypesFromFile(token, datasetId, ['rsVcf1'])
+
+  assert.deepEqual(Object.fromEntries(genotypes), { rsVcf1: 'AG' })
 })
 
 test('querySNPGenotypesFromFile falls back to a bare vcf.gz file', async t => {
@@ -147,7 +170,7 @@ test('querySNPGenotypesFromFile throws when no supported archive is available', 
 
   await assert.rejects(
     api.querySNPGenotypesFromFile(token, datasetId, ['rs1']),
-    /No \.gen\.zip, \.vcf\.zip or \.vcf\.gz file found/
+    /No \.gen\.zip, id_dataset-missing-archive\.vcf\.zip or \.vcf\.gz file found/
   )
 })
 

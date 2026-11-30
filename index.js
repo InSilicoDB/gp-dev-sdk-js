@@ -210,7 +210,8 @@ module.exports = function DeveloperAPI (baseURL, clientName, clientSecret) {
         return api.getGenotypesFromFiles(snpSet, fileFolder)
       }
 
-      const vcfZipFileUrl = findFileUrl('.vcf.zip')
+      // Full name: a dataset can also hold a raw <id>.vcf.zip upload, which is not imputed.
+      const vcfZipFileUrl = findFileUrl(`id_${datasetId}.vcf.zip`)
       if (vcfZipFileUrl) {
         const filePath = await api.downloadFile(datasetId, vcfZipFileUrl.id)
         const fileFolder = await api.unzip(datasetId, filePath)
@@ -223,7 +224,7 @@ module.exports = function DeveloperAPI (baseURL, clientName, clientSecret) {
         return api.getGenotypesFromVCFFiles(snpSet, path.dirname(filePath))
       }
 
-      throw new Error(`No .gen.zip, .vcf.zip or .vcf.gz file found for dataset ${datasetId}`)
+      throw new Error(`No .gen.zip, id_${datasetId}.vcf.zip or .vcf.gz file found for dataset ${datasetId}`)
     },
 
     getDatasetFilesUrl (datasetId, accessToken) {

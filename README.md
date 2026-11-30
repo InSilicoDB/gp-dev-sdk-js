@@ -12,7 +12,7 @@ yarn test
 
 ## Notes
 
-`querySNPGenotypesFromFile()` supports `.gen.zip`, `.vcf.zip` and `.vcf.gz` dataset files, in that order of preference.
+`querySNPGenotypesFromFile()` supports `.gen.zip`, `id_<datasetId>.vcf.zip` and `.vcf.gz` dataset files, in that order of preference.
 
 ## Publish
 
